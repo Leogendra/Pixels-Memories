@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: App
+    env:
+      PIXELS_KEYSTORE_BASE64: ${{ secrets.PIXELS_KEYSTORE_BASE64 }}
+      PIXELS_STORE_PASSWORD: ${{ secrets.PIXELS_STORE_PASSWORD }}
+      PIXELS_KEY_ALIAS: ${{ secrets.PIXELS_KEY_ALIAS }}
+      PIXELS_KEY_PASSWORD: ${{ secrets.PIXELS_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ -z "$VERSION" ]; then
+            echo "::error::versionName not found in App/app/build.gradle.kts"
+            exit 1
+          fi
+          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Fail if the release already exists
+        run: |
+          if gh release view "v${{ steps.version.outputs.name }}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release v${{ steps.version.outputs.name }} already exists. Bump versionName and versionCode before merging."
+            exit 1
+          fi
+
+      - name: Check signing secrets
+        run: |
+          for name in PIXELS_KEYSTORE_BASE64 PIXELS_STORE_PASSWORD PIXELS_KEY_ALIAS PIXELS_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing secret $name"
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew testReleaseUnitTest
+
+      - name: Lint
+        run: ./gradlew lintRelease
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: App/app/build/reports/lint-results-release.html
+
+      - name: Restore keystore
+        run: printf '%s' "$PIXELS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/pixels.jks"
+
+      - name: Build signed release APK
+        env:
+          ORG_GRADLE_PROJECT_PIXELS_STORE_FILE: ${{ runner.temp }}/pixels.jks
+          ORG_GRADLE_PROJECT_PIXELS_STORE_PASSWORD: ${{ secrets.PIXELS_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_PIXELS_KEY_ALIAS: ${{ secrets.PIXELS_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_PIXELS_KEY_PASSWORD: ${{ secrets.PIXELS_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish release
+        run: |
+          VERSION="${{ steps.version.outputs.name }}"
+          APK="Pixels-Memories_v${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          gh release create "v${VERSION}" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Pixels-Memories_v${VERSION}" \
+            --generate-notes \
+            --latest
