@@ -16,9 +16,18 @@ public class Notification {
     public static final String NOTIFICATION_GROUP_KEY = "fr.gatienh.pixelsmemories.MEMORIES_GROUP";
 
 
-    public static void sendNotification(Context context, String title, String message) {
+    public static void createChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_MEMORIES, NotificationManager.IMPORTANCE_DEFAULT);
+            notificationManager.createNotificationChannel(channel);
+        }
+    }
+
+
+    /** The memory year is the notification ID: unique per day since there is one memory per year, and 0 stays free for the summary. */
+    public static void sendNotification(Context context, int memoryYear, String title, String message) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        int notificationId = (int) System.currentTimeMillis(); // Un ID unique pour chaque notification
 
         // Create an intent to launch MainActivity
         Intent intent = new Intent(context, MainActivity.class);
@@ -35,14 +44,7 @@ public class Notification {
                 .setGroup(NOTIFICATION_GROUP_KEY) // Define the group of the notification
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(message));
 
-        // Create the notification channel for Android Oreo and higher
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_MEMORIES, NotificationManager.IMPORTANCE_DEFAULT);
-            notificationManager.createNotificationChannel(channel);
-        }
-
-        // Send the notification
-        notificationManager.notify(notificationId, builder.build());
+        notificationManager.notify(memoryYear, builder.build());
     }
 
 
@@ -63,11 +65,6 @@ public class Notification {
                 .setAutoCancel(true)
                 .setGroup(NOTIFICATION_GROUP_KEY)
                 .setGroupSummary(true); // This is the summary notification
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_MEMORIES, NotificationManager.IMPORTANCE_LOW);
-            notificationManager.createNotificationChannel(channel);
-        }
 
         notificationManager.notify(0, builder.build()); // ID fixed to 0 for the summary notification
     }
