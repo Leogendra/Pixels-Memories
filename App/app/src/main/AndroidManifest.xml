@@ -31,7 +31,7 @@
         </activity>
         <receiver android:name=".AlarmReceiver"
             android:exported="false">
-            <!-- Catch-up after a reboot: AlarmReceiver notifies if the boot happens within 2 h after the notification time -->
+            <!-- Catch-up after a reboot: AlarmReceiver notifies if the notification time has passed and nothing was sent today -->
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>

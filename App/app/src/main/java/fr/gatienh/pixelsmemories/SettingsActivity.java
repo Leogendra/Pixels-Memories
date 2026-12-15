@@ -86,6 +86,8 @@ public class SettingsActivity extends AppCompatActivity {
         saveButton = findViewById(R.id.buttonSave);
         saveButton.setOnClickListener(v -> {
             saveSettings();
+            // The new time may already be past today: notify now instead of waiting for tomorrow
+            MemoryNotifier.notifyIfDue(this);
             finish(); // MainActivity is below in the back stack and reloads in onResume
         });
     }
