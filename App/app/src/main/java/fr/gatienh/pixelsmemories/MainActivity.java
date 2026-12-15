@@ -1,13 +1,11 @@
 package fr.gatienh.pixelsmemories;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import android.annotation.SuppressLint;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.Manifest;
@@ -48,13 +46,19 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                moveTaskToBack(true);
+            }
+        });
+
         settings = findViewById(R.id.settings);
         pixelsContainer = findViewById(R.id.pixelsContainer);
         dateDisplay = findViewById(R.id.date_display);
 
+        requestExactAlarmOnce();
         checkNotificationPermission();
-
-        scheduleNotification(this);
 
         Notification.clearAllNotifications(this);
 
@@ -230,28 +234,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    private void checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 14+
-            AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            if (!alarmManager.canScheduleExactAlarms()) {
-                Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                    Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
-            }
+    private void requestExactAlarmOnce() {
+        SharedPreferences sharedPreferences = getSharedPreferences("Parametres", Context.MODE_PRIVATE);
+        if (AlarmScheduler.canScheduleExact(this) || sharedPreferences.getBoolean("exact_alarm_asked", false)) {
+            return;
         }
+        sharedPreferences.edit().putBoolean("exact_alarm_asked", true).apply();
+        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            Uri.parse("package:" + getPackageName()));
+        startActivity(intent);
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13+
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // If the permission is not granted, request it
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATION_PERMISSION);
-            }
-            else {
-                scheduleNotification(this);
-            }
+
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU // Android 13+
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATION_PERMISSION);
         }
-        else {
-            scheduleNotification(this);
-        }
+    }
+
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Also runs when coming back from the exact alarm settings screen
+        AlarmScheduler.schedule(this);
     }
 
 
@@ -259,47 +266,10 @@ public class MainActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_NOTIFICATION_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                scheduleNotification(this);
-            }
-            else {
+            if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                 Toast.makeText(this, getString(R.string.refused_notification), Toast.LENGTH_SHORT).show();
             }
         }
     }
 
-
-    @SuppressLint("ScheduleExactAlarm")
-    public void scheduleNotification(Context context) {
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(context, AlarmReceiver.class);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-
-        // Use the notification hour and minute from SharedPreferences
-        SharedPreferences sharedPreferences = context.getSharedPreferences("Parametres", Context.MODE_PRIVATE);
-        int notificationHour = sharedPreferences.getInt("notification_hour", 20);
-        int notificationMinute = sharedPreferences.getInt("notification_minute", 0);
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(System.currentTimeMillis());
-        calendar.set(Calendar.HOUR_OF_DAY, notificationHour);
-        calendar.set(Calendar.MINUTE, notificationMinute);
-        calendar.set(Calendar.SECOND, 0);
-
-        // If the time has already passed, set it for the next day
-        if (calendar.getTimeInMillis() < System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_MONTH, 1);
-        }
-
-        /*Toast.makeText(this, "Memories set to " + notificationHour+"h"+notificationMinute, Toast.LENGTH_SHORT).show();*/
-
-        // Set the alarm to trigger exactly at this time every day
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
-    }
-
-
-    @Override
-    public void onBackPressed() {
-        moveTaskToBack(true);
-    }
 }
