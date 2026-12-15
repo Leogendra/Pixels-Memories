@@ -21,11 +21,13 @@ import java.util.Locale;
 
 public class PixelsParser {
 
+    /** Returns null if the file is missing or invalid, so the app treats it as having no data. */
     public List<Pixels.MoodEntry> parsePixelsFile(Context context, String fileName) {
         File file = new File(context.getFilesDir(), fileName);
 
         try (Reader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
-            return parse(reader);
+            List<Pixels.MoodEntry> moodEntries = parse(reader);
+            return isValid(moodEntries) ? moodEntries : null;
         } catch (IOException e) {
             e.printStackTrace();
             return null;
@@ -59,7 +61,7 @@ public class PixelsParser {
             if (moodEntry == null || moodEntry.getDate() == null) {
                 return false;
             }
-            List<Integer> scores = moodEntry.getScores();
+            List<Double> scores = moodEntry.getRawScores();
             if (scores == null || scores.isEmpty() || scores.contains(null)) {
                 return false;
             }

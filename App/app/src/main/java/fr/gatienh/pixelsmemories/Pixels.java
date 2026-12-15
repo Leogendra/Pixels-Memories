@@ -1,12 +1,13 @@
 package fr.gatienh.pixelsmemories;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Pixels {
     public static class MoodEntry {
         private String date;
         private String type;
-        private List<Integer> scores;
+        private List<Double> scores;
         private String notes;
         private List<Tag> tags;
 
@@ -26,11 +27,21 @@ public class Pixels {
             this.type = type;
         }
 
-        public List<Integer> getScores() {
+        /** Scores as read from the file, possibly decimal or out of range. */
+        public List<Double> getRawScores() {
             return scores;
         }
 
-        public void setScores(List<Integer> scores) {
+        /** Scores truncated to an integer and clamped to 1..5. Only call on validated entries. */
+        public List<Integer> getScores() {
+            List<Integer> clamped = new ArrayList<>();
+            for (Double score : scores) {
+                clamped.add(Math.max(1, Math.min(5, score.intValue())));
+            }
+            return clamped;
+        }
+
+        public void setScores(List<Double> scores) {
             this.scores = scores;
         }
 
