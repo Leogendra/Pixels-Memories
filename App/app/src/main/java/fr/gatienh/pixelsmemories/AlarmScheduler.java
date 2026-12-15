@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 
 import java.util.Calendar;
+import java.util.TimeZone;
 
 public final class AlarmScheduler {
 
@@ -23,6 +24,24 @@ public final class AlarmScheduler {
         return alarmManager.canScheduleExactAlarms();
     }
 
+    /**
+     * First moment strictly after nowMillis at which the clock shows hour:minute.
+     * Milliseconds are zeroed: otherwise, when called right after the alarm fired, the target
+     * could equal "now" and the alarm would fire again immediately.
+     */
+    static long nextTriggerMillis(long nowMillis, int hour, int minute, TimeZone timeZone) {
+        Calendar calendar = Calendar.getInstance(timeZone);
+        calendar.setTimeInMillis(nowMillis);
+        calendar.set(Calendar.HOUR_OF_DAY, hour);
+        calendar.set(Calendar.MINUTE, minute);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        if (calendar.getTimeInMillis() <= nowMillis) {
+            calendar.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return calendar.getTimeInMillis();
+    }
+
     @SuppressLint("ScheduleExactAlarm")
     public static void schedule(Context context) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -34,23 +53,14 @@ public final class AlarmScheduler {
         int notificationHour = sharedPreferences.getInt("notification_hour", 20);
         int notificationMinute = sharedPreferences.getInt("notification_minute", 0);
 
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(System.currentTimeMillis());
-        calendar.set(Calendar.HOUR_OF_DAY, notificationHour);
-        calendar.set(Calendar.MINUTE, notificationMinute);
-        calendar.set(Calendar.SECOND, 0);
-
-        // If the time has already passed, set it for the next day
-        if (calendar.getTimeInMillis() < System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_MONTH, 1);
-        }
+        long triggerAtMillis = nextTriggerMillis(System.currentTimeMillis(), notificationHour, notificationMinute, TimeZone.getDefault());
 
         // Without the exact alarm permission, setExactAndAllowWhileIdle throws a SecurityException
         if (canScheduleExact(context)) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
         }
         else {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
         }
     }
 }

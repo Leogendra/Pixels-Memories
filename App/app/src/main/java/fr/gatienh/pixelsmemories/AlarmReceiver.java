@@ -24,6 +24,9 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
 
+        // Alarms are one-shot: arm the next one first, so no early return or exception below can break the chain
+        AlarmScheduler.schedule(context);
+
         // Get the notification hour and minute from SharedPreferences
         SharedPreferences sharedPreferences = context.getSharedPreferences("Parametres", Context.MODE_PRIVATE);
         int notificationHour = sharedPreferences.getInt("notification_hour", 20);
