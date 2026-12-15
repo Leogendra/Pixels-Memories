@@ -12,14 +12,13 @@ import androidx.core.app.NotificationCompat;
 public class Notification {
 
     public static final String CHANNEL_ID = "pixels_memories";
-    public static final CharSequence CHANNEL_MEMORIES = "Pixels Memories";
     public static final String NOTIFICATION_GROUP_KEY = "fr.gatienh.pixelsmemories.MEMORIES_GROUP";
 
 
     public static void createChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_MEMORIES, NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, context.getString(R.string.app_name), NotificationManager.IMPORTANCE_DEFAULT);
             notificationManager.createNotificationChannel(channel);
         }
     }
@@ -58,8 +57,8 @@ public class Notification {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Pixels Memories")
-                .setContentText("You have " + numberOfNotifications + " memories")
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(context.getResources().getQuantityString(R.plurals.memories_count, numberOfNotifications, numberOfNotifications))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)

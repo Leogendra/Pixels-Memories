@@ -74,7 +74,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
                         if (moodValue >= minPixelsValue) {
                             memories_number++;
-                            Notification.sendNotification(context, pastYear, pastYear + " - Mood : " + moodStrings, moodEntry.getNotes());
+                            Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, pastYear, moodStrings), moodEntry.getNotes());
                         }
                         break;
                     }

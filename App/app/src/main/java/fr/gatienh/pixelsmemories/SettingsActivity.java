@@ -113,7 +113,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
             @SuppressLint("SimpleDateFormat") SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
             String formattedDate = sdf.format(mostRecentDate);
-            return formattedDate + " (" + moodEntries.size() + " pixels)";
+            return getResources().getQuantityString(R.plurals.last_entry_summary, moodEntries.size(), formattedDate, moodEntries.size());
         }
         else {
             return getString(R.string.never);
