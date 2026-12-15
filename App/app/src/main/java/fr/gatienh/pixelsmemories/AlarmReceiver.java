@@ -1,6 +1,5 @@
 package fr.gatienh.pixelsmemories;
 
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -12,14 +11,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class AlarmReceiver extends BroadcastReceiver {
-
-    public static double calculateAverage(List<Integer> numbers) {
-        int sum = 0;
-        for (int number : numbers) {
-            sum += number;
-        }
-        return (double) sum / numbers.size();
-    }
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -47,11 +38,6 @@ public class AlarmReceiver extends BroadcastReceiver {
             return;
         }
 
-        // To open the app when the notification is clicked
-        Intent mainIntent = new Intent(context, MainActivity.class);
-        mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, mainIntent, PendingIntent.FLAG_IMMUTABLE);
-
         PixelsParser jsonParser = new PixelsParser();
         List<Pixels.MoodEntry> moodEntries = jsonParser.parsePixelsFile(context, "backup.json");
 
@@ -78,7 +64,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 for (Pixels.MoodEntry moodEntry : moodEntries) {
                     if (Objects.equals(moodEntry.getDate(), dateLastYear)) {
 
-                        double moodAvg = calculateAverage(moodEntry.getScores());
+                        double moodAvg = MoodStats.calculateAverage(moodEntry.getScores());
                         double moodValue = Math.round(moodAvg * 10.0) / 10.0;
                         List<String> moodList = moodEntry.getScores()
                                 .stream()

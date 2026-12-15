@@ -84,15 +84,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    public static double calculateAverage(List<Integer> numbers) {
-        int sum = 0;
-        for (int number : numbers) {
-            sum += number;
-        }
-        return (double) sum / numbers.size();
-    }
-
-
     private void readJsonFromFile(Calendar today) {
 
         // Update date display
@@ -123,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
                 for (Pixels.MoodEntry moodEntry : moodEntries) {
                     if (Objects.equals(moodEntry.getDate(), datePastYear)) {
                         List<Integer> scores = moodEntry.getScores();
-                        double moodAvg = calculateAverage(scores);
+                        double moodAvg = MoodStats.calculateAverage(scores);
                         double moodValue = Math.round(moodAvg * 10.0) / 10.0;
 
                         datesList.add(new String[] {String.valueOf(day), String.valueOf(month), String.valueOf(year)});
