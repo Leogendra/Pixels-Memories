@@ -1,10 +1,11 @@
 package fr.gatienh.pixelsmemories;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
@@ -31,7 +32,13 @@ import java.util.List;
 
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final int PICK_JSON_FILE_REQUEST_CODE = 1;
+    private final ActivityResultLauncher<String[]> pickJsonFile = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            fileUri -> {
+                if (fileUri != null) {
+                    updatePixelFile(fileUri);
+                }
+            });
     private Button saveButton;
     private TextView minPixelValueTextView, maxMemoriesTextView;
     private TimePicker timeNotification;
@@ -159,10 +166,7 @@ public class SettingsActivity extends AppCompatActivity {
 
 
     public void selectJsonFile(View view) {
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.setType("application/json");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(Intent.createChooser(intent, getString(R.string.choose_file)), PICK_JSON_FILE_REQUEST_CODE);
+        pickJsonFile.launch(new String[]{"application/json"});
     }
 
     private String readJsonFile(Uri fileUri) {
@@ -248,15 +252,4 @@ public class SettingsActivity extends AppCompatActivity {
         timeNotification.setMinute(notificationMinute);
     }
 
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_JSON_FILE_REQUEST_CODE && resultCode == RESULT_OK) {
-            if (data != null) {
-                Uri fileUri = data.getData();
-                updatePixelFile(fileUri);
-            }
-        }
-    }
 }

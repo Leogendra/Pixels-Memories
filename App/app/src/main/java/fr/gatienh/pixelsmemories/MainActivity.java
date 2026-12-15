@@ -1,9 +1,10 @@
 package fr.gatienh.pixelsmemories;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import android.content.Context;
@@ -33,13 +34,20 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final int REQUEST_NOTIFICATION_PERMISSION = 1;
     private static final String STATE_DATE_MEMORIES = "date_memories";
     Button previousButton, nextButton, settings;
     TextView dateDisplay;
     LinearLayout pixelsContainer;
     Calendar dateMemories;
     PixelsIndex pixelsIndex; // null when there is no valid backup
+
+    private final ActivityResultLauncher<String> requestNotificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (!granted) {
+                    Toast.makeText(this, getString(R.string.refused_notification), Toast.LENGTH_SHORT).show();
+                }
+            });
 
 
     @Override
@@ -239,7 +247,7 @@ public class MainActivity extends AppCompatActivity {
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU // Android 13+
             && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATION_PERMISSION);
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
     }
 
@@ -259,17 +267,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putLong(STATE_DATE_MEMORIES, dateMemories.getTimeInMillis());
-    }
-
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_NOTIFICATION_PERMISSION) {
-            if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, getString(R.string.refused_notification), Toast.LENGTH_SHORT).show();
-            }
-        }
     }
 
 }

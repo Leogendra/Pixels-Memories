@@ -9,7 +9,6 @@
     <string name="last_backup">Last backup:&#160;</string>
     <string name="last_backup_never">Last backup: never</string>
     <string name="import_json">Import JSON</string>
-    <string name="choose_file">Select file</string>
     <string name="import_invalid">Invalid file: the backup was not changed</string>
     <string name="import_error">Could not import the file: the backup was not changed</string>
     <string name="notification_hour">Notification time</string>
