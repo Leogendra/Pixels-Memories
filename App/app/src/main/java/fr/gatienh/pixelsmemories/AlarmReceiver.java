@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 
 import java.util.Calendar;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class AlarmReceiver extends BroadcastReceiver {
@@ -38,8 +37,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             return;
         }
 
-        PixelsParser jsonParser = new PixelsParser();
-        List<Pixels.MoodEntry> moodEntries = jsonParser.parsePixelsFile(context, "backup.json");
+        List<Pixels.MoodEntry> moodEntries = new PixelsParser().parsePixelsFile(context, "backup.json");
 
         // Clear all notifications before sending new ones
         Notification.clearAllNotifications(context);
@@ -56,28 +54,24 @@ public class AlarmReceiver extends BroadcastReceiver {
             int sliderMaxMemories = sharedPreferences.getInt("max_memories_value", 0);
             float minPixelsValue = 1 + (sliderMinPixelValue / 10f);
 
-            // Iterate through all the years from the current year to 2017 (Pixels launch)
-            for (int pastYear = calendar.get(Calendar.YEAR) - 1; pastYear >= 2017; pastYear--) {
+            PixelsIndex pixelsIndex = new PixelsIndex(moodEntries);
+
+            // Iterate through the years from the previous one down to the oldest entry
+            for (int pastYear = calendar.get(Calendar.YEAR) - 1; pastYear >= pixelsIndex.getOldestYear(); pastYear--) {
                 if ((sliderMaxMemories != 10) && (memories_number >= sliderMaxMemories)) {break;}
-                String dateLastYear = pastYear + "-" + month + "-" + day;
+                Pixels.MoodEntry moodEntry = pixelsIndex.find(pastYear, month, day);
+                if (moodEntry == null) {
+                    continue;
+                }
 
-                for (Pixels.MoodEntry moodEntry : moodEntries) {
-                    if (Objects.equals(moodEntry.getDate(), dateLastYear)) {
+                List<Integer> scores = moodEntry.getScores();
+                double moodAvg = MoodStats.calculateAverage(scores);
+                double moodValue = Math.round(moodAvg * 10.0) / 10.0;
 
-                        double moodAvg = MoodStats.calculateAverage(moodEntry.getScores());
-                        double moodValue = Math.round(moodAvg * 10.0) / 10.0;
-                        List<String> moodList = moodEntry.getScores()
-                                .stream()
-                                .map(String::valueOf)
-                                .collect(Collectors.toList());
-                        String moodStrings = String.join(",", moodList);
-
-                        if (moodValue >= minPixelsValue) {
-                            memories_number++;
-                            Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, pastYear, moodStrings), moodEntry.getNotes());
-                        }
-                        break;
-                    }
+                if (moodValue >= minPixelsValue) {
+                    String moodStrings = scores.stream().map(String::valueOf).collect(Collectors.joining(","));
+                    memories_number++;
+                    Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, pastYear, moodStrings), moodEntry.getNotes());
                 }
             }
             if (memories_number > 0) {

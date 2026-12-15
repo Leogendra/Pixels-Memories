@@ -30,7 +30,6 @@ import android.widget.Toast;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -39,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
     TextView dateDisplay;
     LinearLayout pixelsContainer;
     Calendar dateMemories;
+    PixelsIndex pixelsIndex; // null when there is no valid backup
 
 
     @Override
@@ -62,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
 
         Notification.clearAllNotifications(this);
 
+        loadPixels();
         dateMemories = Calendar.getInstance();
         readJsonFromFile(dateMemories);
 
@@ -84,6 +85,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    private void loadPixels() {
+        List<Pixels.MoodEntry> moodEntries = new PixelsParser().parsePixelsFile(this, "backup.json");
+        pixelsIndex = moodEntries == null ? null : new PixelsIndex(moodEntries);
+    }
+
+
     private void readJsonFromFile(Calendar today) {
 
         // Update date display
@@ -91,10 +98,6 @@ public class MainActivity extends AppCompatActivity {
         String formattedDate = capitalizeEachWord(sdf.format(today.getTime()));
         dateDisplay.setText(formattedDate);
 
-        PixelsParser jsonParser = new PixelsParser();
-        List<Pixels.MoodEntry> moodEntries = jsonParser.parsePixelsFile(this, "backup.json");
-
-        // Calendar today = Calendar.getInstance();
         int day = today.get(Calendar.DAY_OF_MONTH);
         int month = today.get(Calendar.MONTH) + 1;
         int year;
@@ -104,27 +107,21 @@ public class MainActivity extends AppCompatActivity {
         List<String> avgMoodsList = new ArrayList<>();
         List<String> summariesList = new ArrayList<>();
 
-        if (moodEntries != null) {
+        if (pixelsIndex != null) {
 
-            // Iterate through all the years from 2017 to the current year
-            for (int i = 1; i <= today.get(Calendar.YEAR) - today.getActualMinimum(Calendar.YEAR); i++) {
-                year = today.get(Calendar.YEAR) - i;
-                String datePastYear = year + "-" + month + "-" + day;
-
-                for (Pixels.MoodEntry moodEntry : moodEntries) {
-                    if (Objects.equals(moodEntry.getDate(), datePastYear)) {
-                        List<Integer> scores = moodEntry.getScores();
-                        double moodAvg = MoodStats.calculateAverage(scores);
-                        double moodValue = Math.round(moodAvg * 10.0) / 10.0;
-
-                        datesList.add(new String[] {String.valueOf(day), String.valueOf(month), String.valueOf(year)});
-                        moodsList.add(scores.stream().map(String::valueOf).toArray(String[]::new));
-                        avgMoodsList.add(String.valueOf(moodAvg));
-                        summariesList.add(moodEntry.getNotes());
-
-                        break;
-                    }
+            // Iterate through the years from the previous one down to the oldest entry
+            for (year = today.get(Calendar.YEAR) - 1; year >= pixelsIndex.getOldestYear(); year--) {
+                Pixels.MoodEntry moodEntry = pixelsIndex.find(year, month, day);
+                if (moodEntry == null) {
+                    continue;
                 }
+                List<Integer> scores = moodEntry.getScores();
+                double moodAvg = MoodStats.calculateAverage(scores);
+
+                datesList.add(new String[] {String.valueOf(day), String.valueOf(month), String.valueOf(year)});
+                moodsList.add(scores.stream().map(String::valueOf).toArray(String[]::new));
+                avgMoodsList.add(String.valueOf(moodAvg));
+                summariesList.add(moodEntry.getNotes());
             }
 
             if (datesList.isEmpty()) {
