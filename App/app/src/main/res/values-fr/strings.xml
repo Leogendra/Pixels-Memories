@@ -16,6 +16,12 @@
     <string name="minimal_value_set">Valeur minimale des Moods pour les notifications : 1.0</string>
     <string name="maximal_number">Nombre maximal de Memories par jour :&#160;</string>
     <string name="maximal_number_set">Nombre maximal de Memories par jour : 5</string>
+    <string name="memories_order">Ordre et priorité des souvenirs</string>
+    <string-array name="memories_order_options">
+        <item>Les plus anciens d\'abord</item>
+        <item>Les plus récents d\'abord</item>
+        <item>Les meilleurs Moods d\'abord</item>
+    </string-array>
     <string name="send_test">Envoyer une notification de test</string>
     <string name="notifications_disabled">Les notifications sont désactivées pour Pixels Memories. Activez-les pour recevoir vos souvenirs</string>
     <string name="save">Sauvegarder</string>

@@ -9,6 +9,8 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
+import java.util.Locale;
+
 public class Notification {
 
     public static final String CHANNEL_ID = "pixels_memories";
@@ -34,8 +36,11 @@ public class Notification {
     }
 
 
-    /** The memory year is the notification ID: unique per day since there is one memory per year, and 0 stays free for the summary. */
-    public static void sendNotification(Context context, int memoryYear, String title, String message) {
+    /**
+     * The memory year is the notification ID: unique per day since there is one memory per year, and 0 stays free for the summary.
+     * The rank (0 = first to show) is the position in the order chosen by the user.
+     */
+    public static void sendNotification(Context context, int memoryYear, int rank, String title, String message) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
         PendingIntent pendingIntent = createContentIntent(context);
@@ -48,6 +53,7 @@ public class Notification {
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .setGroup(NOTIFICATION_GROUP_KEY) // Define the group of the notification
+                .setSortKey(String.format(Locale.US, "%02d", rank)) // Android shows the group in sort key order, not in sending order
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(message));
 
         notificationManager.notify(memoryYear, builder.build());

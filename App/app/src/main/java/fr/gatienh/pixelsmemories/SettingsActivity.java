@@ -14,7 +14,9 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ArrayAdapter;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.TimePicker;
@@ -46,6 +48,7 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView minPixelValueTextView, maxMemoriesTextView;
     private TimePicker timeNotification;
     private SeekBar minPixelValueSlider, maxMemoriesSlider;
+    private Spinner memoriesOrderSpinner;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +60,8 @@ public class SettingsActivity extends AppCompatActivity {
         maxMemoriesTextView = findViewById(R.id.maxMemoriesTextView);
         minPixelValueSlider = findViewById(R.id.minPixelValueSlider);
         maxMemoriesSlider = findViewById(R.id.maxMemoriesSlider);
+        memoriesOrderSpinner = findViewById(R.id.memoriesOrderSpinner);
+        memoriesOrderSpinner.setAdapter(ArrayAdapter.createFromResource(this, R.array.memories_order_options, android.R.layout.simple_spinner_dropdown_item));
 
         loadSettings();
 
@@ -248,6 +253,7 @@ public class SettingsActivity extends AppCompatActivity {
         editor.putInt("notification_minute", minute);
         editor.putInt("min_pixels_value", sliderMinValue);
         editor.putInt("max_memories_value", sliderMaxValue);
+        editor.putInt("memories_order", memoriesOrderSpinner.getSelectedItemPosition());
         editor.apply();
     }
 
@@ -266,6 +272,8 @@ public class SettingsActivity extends AppCompatActivity {
 
         maxMemoriesSlider.setProgress(sliderNumberValue);
         updateNumberPixelsSlider(sliderNumberValue);
+
+        memoriesOrderSpinner.setSelection(sharedPreferences.getInt("memories_order", 0));
 
         timeNotification.setHour(notificationHour);
         timeNotification.setMinute(notificationMinute);

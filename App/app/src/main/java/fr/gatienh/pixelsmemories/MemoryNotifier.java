@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,8 @@ import java.util.stream.Collectors;
 public final class MemoryNotifier {
 
     private static final String KEY_LAST_NOTIFIED_DATE = "last_notified_date";
+    /** Slider value meaning "no limit". */
+    private static final int MAX_MEMORIES_UNLIMITED = 10;
 
     private MemoryNotifier() {
     }
@@ -80,37 +83,42 @@ public final class MemoryNotifier {
             return;
         }
 
-        int memories_number = 0;
-
         Calendar calendar = Calendar.getInstance();
         int day = calendar.get(Calendar.DAY_OF_MONTH);
         int month = calendar.get(Calendar.MONTH) + 1;
 
         int sliderMinPixelValue = sharedPreferences.getInt("min_pixels_value", 0);
         int sliderMaxMemories = sharedPreferences.getInt("max_memories_value", 0);
+        MemorySelector.Order order = MemorySelector.Order.fromIndex(sharedPreferences.getInt("memories_order", 0));
         float minPixelsValue = 1 + (sliderMinPixelValue / 10f);
 
         PixelsIndex pixelsIndex = new PixelsIndex(moodEntries);
 
-        // Iterate through the years from the previous one down to the oldest entry
-        for (int pastYear = calendar.get(Calendar.YEAR) - 1; pastYear >= pixelsIndex.getOldestYear(); pastYear--) {
-            if ((sliderMaxMemories != 10) && (memories_number >= sliderMaxMemories)) {break;}
+        List<MemorySelector.Candidate> candidates = new ArrayList<>();
+        for (int pastYear = pixelsIndex.getOldestYear(); pastYear < calendar.get(Calendar.YEAR); pastYear++) {
             Pixels.MoodEntry moodEntry = pixelsIndex.find(pastYear, month, day);
             if (moodEntry == null) {
                 continue;
             }
 
-            List<Integer> scores = moodEntry.getScores();
-            double moodAvg = MoodStats.calculateAverage(scores);
+            double moodAvg = MoodStats.calculateAverage(moodEntry.getScores());
             double moodValue = Math.round(moodAvg * 10.0) / 10.0;
 
             if (moodValue >= minPixelsValue) {
-                memories_number++;
-                Notification.sendNotification(context, pastYear, memoryTitle(context, pastYear, month, day, scores), moodEntry.getNotes());
+                candidates.add(new MemorySelector.Candidate(pastYear, moodValue, moodEntry));
             }
         }
-        if (memories_number > 0) {
-            Notification.sendSummaryNotification(context, memories_number);
+
+        int maxMemories = (sliderMaxMemories == MAX_MEMORIES_UNLIMITED) ? -1 : sliderMaxMemories;
+        List<MemorySelector.Candidate> memories = MemorySelector.select(candidates, order, maxMemories);
+
+        for (int rank = 0; rank < memories.size(); rank++) {
+            MemorySelector.Candidate memory = memories.get(rank);
+            List<Integer> scores = memory.getEntry().getScores();
+            Notification.sendNotification(context, memory.getYear(), rank, memoryTitle(context, memory.getYear(), month, day, scores), memory.getEntry().getNotes());
+        }
+        if (!memories.isEmpty()) {
+            Notification.sendSummaryNotification(context, memories.size());
         }
     }
 

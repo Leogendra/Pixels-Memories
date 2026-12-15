@@ -32,6 +32,7 @@ The app will process the file and load your past Pixels data locally.
   - Notification time  
   - Maximum number of notifications per day  
   - Minimum pixel value to trigger a notification  
+  - Order and priority of the memories: oldest first (default), newest first or best mood first. Notifications are sent in this order, and when a maximum number is set, the first ones are kept  
   - "Send a test notification" button: sends your latest Pixel as a sample notification right away  
 
 ## Notes
