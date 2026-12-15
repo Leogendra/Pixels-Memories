@@ -2,6 +2,15 @@ plugins {
     id("com.android.application")
 }
 
+// Signing secrets live in ~/.gradle/gradle.properties, never in the repository.
+val signingProperties = listOf(
+    "PIXELS_STORE_FILE",
+    "PIXELS_STORE_PASSWORD",
+    "PIXELS_KEY_ALIAS",
+    "PIXELS_KEY_PASSWORD"
+).associateWith { providers.gradleProperty(it).orNull }
+val hasReleaseSigning = signingProperties.values.all { it != null }
+
 android {
     namespace = "fr.gatienh.pixelsmemories"
     compileSdk = 36
@@ -16,8 +25,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(signingProperties.getValue("PIXELS_STORE_FILE")!!)
+                storePassword = signingProperties.getValue("PIXELS_STORE_PASSWORD")
+                keyAlias = signingProperties.getValue("PIXELS_KEY_ALIAS")
+                keyPassword = signingProperties.getValue("PIXELS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn("Release signing properties are missing: the release APK will be unsigned (see DOCS.md).")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
