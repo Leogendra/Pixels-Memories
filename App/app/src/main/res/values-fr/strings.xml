@@ -10,6 +10,8 @@
     <string name="last_backup_never">Dernière sauvegarde : jamais</string>
     <string name="import_json">Importer JSON</string>
     <string name="choose_file">Choisir un fichier</string>
+    <string name="import_invalid">Fichier invalide : la sauvegarde n\'a pas été modifiée</string>
+    <string name="import_error">Import impossible : la sauvegarde n\'a pas été modifiée</string>
     <string name="notification_hour">Heure de la notification</string>
     <string name="minimal_value">Valeur minimale des Moods pour les notifications :&#160;</string>
     <string name="minimal_value_set">Valeur minimale des Moods pour les notifications : 1.0</string>

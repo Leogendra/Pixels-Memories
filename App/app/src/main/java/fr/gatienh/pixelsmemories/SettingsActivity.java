@@ -12,14 +12,18 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.TimePicker;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.StringReader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -120,15 +124,35 @@ public class SettingsActivity extends AppCompatActivity {
     private void updatePixelFile(Uri fileUri) {
 
         String jsonContent = readJsonFile(fileUri);
+        if (jsonContent == null) {
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        try {
-            File outputFile = new File(getFilesDir(), "backup.json");
-            FileWriter writer = new FileWriter(outputFile);
+        PixelsParser jsonParser = new PixelsParser();
+        List<Pixels.MoodEntry> moodEntries = jsonParser.parse(new StringReader(jsonContent));
+        if (!jsonParser.isValid(moodEntries)) {
+            Toast.makeText(this, R.string.import_invalid, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // Write to a temporary file first so a failed write never destroys the previous backup
+        File outputFile = new File(getFilesDir(), "backup.json");
+        File tempFile = new File(getFilesDir(), "backup.json.tmp");
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(tempFile), StandardCharsets.UTF_8)) {
             writer.write(jsonContent);
-            writer.close();
         }
         catch (IOException e) {
             e.printStackTrace();
+            tempFile.delete();
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (!tempFile.renameTo(outputFile)) {
+            tempFile.delete();
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
         }
 
         readTextFromFile();
@@ -143,17 +167,21 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private String readJsonFile(Uri fileUri) {
-        try {
-            InputStream inputStream = getContentResolver().openInputStream(fileUri);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-            StringBuilder stringBuilder = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                stringBuilder.append(line);
-            }
-            inputStream.close();
+        if (fileUri == null) {
+            return null;
+        }
 
-            return stringBuilder.toString();
+        try (InputStream inputStream = getContentResolver().openInputStream(fileUri)) {
+            if (inputStream == null) {
+                return null;
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int read;
+            while ((read = inputStream.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            return buffer.toString(StandardCharsets.UTF_8.name());
         }
         catch (IOException e) {
             e.printStackTrace();
