@@ -32,10 +32,12 @@ The app will process the file and load your past Pixels data locally.
   - Notification time  
   - Maximum number of notifications per day  
   - Minimum pixel value to trigger a notification  
+  - Order and priority of the memories: oldest first (default), newest first or best mood first. Notifications are sent in this order, and when a maximum number is set, the first ones are kept  
+  - "Send a test notification" button: sends your latest Pixel as a sample notification right away  
 
 ## Notes
 
-- All data stays on your device (see [Privacy Policy](PRIVACY.md)).  
+- All data stays on your device (see [Privacy Policy](PRIVACY_POLICY.md)).  
 - You can import new backups at any time if your Pixels data changes.  
 - If you don’t use the Year In Pixels app, you can still import your data into Pixels Memories. To do so, you must create a `.json` file following this structure (or build a converter that generates it):
 
@@ -57,7 +59,6 @@ The app will process the file and load your past Pixels data locally.
                     "excited"
                 ]
             }
-            // other tags
         ]
     }
 ]

@@ -1,6 +1,9 @@
 package fr.gatienh.pixelsmemories;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.NotificationManagerCompat;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -8,18 +11,25 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ArrayAdapter;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.TimePicker;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.StringReader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -27,11 +37,18 @@ import java.util.List;
 
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final int PICK_JSON_FILE_REQUEST_CODE = 1;
+    private final ActivityResultLauncher<String[]> pickJsonFile = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            fileUri -> {
+                if (fileUri != null) {
+                    updatePixelFile(fileUri);
+                }
+            });
     private Button saveButton;
     private TextView minPixelValueTextView, maxMemoriesTextView;
     private TimePicker timeNotification;
     private SeekBar minPixelValueSlider, maxMemoriesSlider;
+    private Spinner memoriesOrderSpinner;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +60,8 @@ public class SettingsActivity extends AppCompatActivity {
         maxMemoriesTextView = findViewById(R.id.maxMemoriesTextView);
         minPixelValueSlider = findViewById(R.id.minPixelValueSlider);
         maxMemoriesSlider = findViewById(R.id.maxMemoriesSlider);
+        memoriesOrderSpinner = findViewById(R.id.memoriesOrderSpinner);
+        memoriesOrderSpinner.setAdapter(ArrayAdapter.createFromResource(this, R.array.memories_order_options, android.R.layout.simple_spinner_dropdown_item));
 
         loadSettings();
 
@@ -75,9 +94,24 @@ public class SettingsActivity extends AppCompatActivity {
         saveButton = findViewById(R.id.buttonSave);
         saveButton.setOnClickListener(v -> {
             saveSettings();
-            Intent intent = new Intent(SettingsActivity.this, MainActivity.class);
-            startActivity(intent);
+            // The new time may already be past today: notify now instead of waiting for tomorrow
+            MemoryNotifier.notifyIfDue(this);
+            finish(); // MainActivity is below in the back stack and reloads in onResume
         });
+    }
+
+
+    public void sendTestNotification(View view) {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            Toast.makeText(this, R.string.notifications_disabled, Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(intent);
+            return;
+        }
+        if (!MemoryNotifier.sendTestNotification(this)) {
+            Toast.makeText(this, R.string.no_pixel_file, Toast.LENGTH_LONG).show();
+        }
     }
 
 
@@ -109,7 +143,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
             @SuppressLint("SimpleDateFormat") SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
             String formattedDate = sdf.format(mostRecentDate);
-            return formattedDate + " (" + moodEntries.size() + " pixels)";
+            return getResources().getQuantityString(R.plurals.last_entry_summary, moodEntries.size(), formattedDate, moodEntries.size());
         }
         else {
             return getString(R.string.never);
@@ -120,15 +154,35 @@ public class SettingsActivity extends AppCompatActivity {
     private void updatePixelFile(Uri fileUri) {
 
         String jsonContent = readJsonFile(fileUri);
+        if (jsonContent == null) {
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        try {
-            File outputFile = new File(getFilesDir(), "backup.json");
-            FileWriter writer = new FileWriter(outputFile);
+        PixelsParser jsonParser = new PixelsParser();
+        List<Pixels.MoodEntry> moodEntries = jsonParser.parse(new StringReader(jsonContent));
+        if (!jsonParser.isValid(moodEntries)) {
+            Toast.makeText(this, R.string.import_invalid, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // Write to a temporary file first so a failed write never destroys the previous backup
+        File outputFile = new File(getFilesDir(), "backup.json");
+        File tempFile = new File(getFilesDir(), "backup.json.tmp");
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(tempFile), StandardCharsets.UTF_8)) {
             writer.write(jsonContent);
-            writer.close();
         }
         catch (IOException e) {
             e.printStackTrace();
+            tempFile.delete();
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (!tempFile.renameTo(outputFile)) {
+            tempFile.delete();
+            Toast.makeText(this, R.string.import_error, Toast.LENGTH_LONG).show();
+            return;
         }
 
         readTextFromFile();
@@ -136,24 +190,25 @@ public class SettingsActivity extends AppCompatActivity {
 
 
     public void selectJsonFile(View view) {
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.setType("application/json");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(Intent.createChooser(intent, getString(R.string.choose_file)), PICK_JSON_FILE_REQUEST_CODE);
+        pickJsonFile.launch(new String[]{"application/json"});
     }
 
     private String readJsonFile(Uri fileUri) {
-        try {
-            InputStream inputStream = getContentResolver().openInputStream(fileUri);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-            StringBuilder stringBuilder = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                stringBuilder.append(line);
-            }
-            inputStream.close();
+        if (fileUri == null) {
+            return null;
+        }
 
-            return stringBuilder.toString();
+        try (InputStream inputStream = getContentResolver().openInputStream(fileUri)) {
+            if (inputStream == null) {
+                return null;
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int read;
+            while ((read = inputStream.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            return buffer.toString(StandardCharsets.UTF_8.name());
         }
         catch (IOException e) {
             e.printStackTrace();
@@ -198,6 +253,7 @@ public class SettingsActivity extends AppCompatActivity {
         editor.putInt("notification_minute", minute);
         editor.putInt("min_pixels_value", sliderMinValue);
         editor.putInt("max_memories_value", sliderMaxValue);
+        editor.putInt("memories_order", memoriesOrderSpinner.getSelectedItemPosition());
         editor.apply();
     }
 
@@ -217,19 +273,10 @@ public class SettingsActivity extends AppCompatActivity {
         maxMemoriesSlider.setProgress(sliderNumberValue);
         updateNumberPixelsSlider(sliderNumberValue);
 
+        memoriesOrderSpinner.setSelection(sharedPreferences.getInt("memories_order", 0));
+
         timeNotification.setHour(notificationHour);
         timeNotification.setMinute(notificationMinute);
     }
 
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_JSON_FILE_REQUEST_CODE && resultCode == RESULT_OK) {
-            if (data != null) {
-                Uri fileUri = data.getData();
-                updatePixelFile(fileUri);
-            }
-        }
-    }
 }

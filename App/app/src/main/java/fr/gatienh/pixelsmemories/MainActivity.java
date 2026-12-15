@@ -1,13 +1,12 @@
 package fr.gatienh.pixelsmemories;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import android.annotation.SuppressLint;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.Manifest;
@@ -32,15 +31,23 @@ import android.widget.Toast;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final int REQUEST_NOTIFICATION_PERMISSION = 1;
+    private static final String STATE_DATE_MEMORIES = "date_memories";
     Button previousButton, nextButton, settings;
     TextView dateDisplay;
     LinearLayout pixelsContainer;
     Calendar dateMemories;
+    PixelsIndex pixelsIndex; // null when there is no valid backup
+
+    private final ActivityResultLauncher<String> requestNotificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (!granted) {
+                    Toast.makeText(this, getString(R.string.refused_notification), Toast.LENGTH_SHORT).show();
+                }
+            });
 
 
     @Override
@@ -48,18 +55,26 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                moveTaskToBack(true);
+            }
+        });
+
         settings = findViewById(R.id.settings);
         pixelsContainer = findViewById(R.id.pixelsContainer);
         dateDisplay = findViewById(R.id.date_display);
 
+        requestExactAlarmOnce();
         checkNotificationPermission();
-
-        scheduleNotification(this);
 
         Notification.clearAllNotifications(this);
 
         dateMemories = Calendar.getInstance();
-        readJsonFromFile(dateMemories);
+        if (savedInstanceState != null) {
+            dateMemories.setTimeInMillis(savedInstanceState.getLong(STATE_DATE_MEMORIES, dateMemories.getTimeInMillis()));
+        }
 
         previousButton = findViewById(R.id.button_previous);
         previousButton.setOnClickListener(v -> {
@@ -80,12 +95,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    public static double calculateAverage(List<Integer> numbers) {
-        int sum = 0;
-        for (int number : numbers) {
-            sum += number;
-        }
-        return (double) sum / numbers.size();
+    private void loadPixels() {
+        List<Pixels.MoodEntry> moodEntries = new PixelsParser().parsePixelsFile(this, "backup.json");
+        pixelsIndex = moodEntries == null ? null : new PixelsIndex(moodEntries);
     }
 
 
@@ -96,10 +108,6 @@ public class MainActivity extends AppCompatActivity {
         String formattedDate = capitalizeEachWord(sdf.format(today.getTime()));
         dateDisplay.setText(formattedDate);
 
-        PixelsParser jsonParser = new PixelsParser();
-        List<Pixels.MoodEntry> moodEntries = jsonParser.parsePixelsFile(this, "backup.json");
-
-        // Calendar today = Calendar.getInstance();
         int day = today.get(Calendar.DAY_OF_MONTH);
         int month = today.get(Calendar.MONTH) + 1;
         int year;
@@ -109,27 +117,21 @@ public class MainActivity extends AppCompatActivity {
         List<String> avgMoodsList = new ArrayList<>();
         List<String> summariesList = new ArrayList<>();
 
-        if (moodEntries != null) {
+        if (pixelsIndex != null) {
 
-            // Iterate through all the years from 2017 to the current year
-            for (int i = 1; i <= today.get(Calendar.YEAR) - today.getActualMinimum(Calendar.YEAR); i++) {
-                year = today.get(Calendar.YEAR) - i;
-                String datePastYear = year + "-" + month + "-" + day;
-
-                for (Pixels.MoodEntry moodEntry : moodEntries) {
-                    if (Objects.equals(moodEntry.getDate(), datePastYear)) {
-                        List<Integer> scores = moodEntry.getScores();
-                        double moodAvg = calculateAverage(scores);
-                        double moodValue = Math.round(moodAvg * 10.0) / 10.0;
-
-                        datesList.add(new String[] {String.valueOf(day), String.valueOf(month), String.valueOf(year)});
-                        moodsList.add(scores.stream().map(String::valueOf).toArray(String[]::new));
-                        avgMoodsList.add(String.valueOf(moodAvg));
-                        summariesList.add(moodEntry.getNotes());
-
-                        break;
-                    }
+            // Iterate through the years from the previous one down to the oldest entry
+            for (year = today.get(Calendar.YEAR) - 1; year >= pixelsIndex.getOldestYear(); year--) {
+                Pixels.MoodEntry moodEntry = pixelsIndex.find(year, month, day);
+                if (moodEntry == null) {
+                    continue;
                 }
+                List<Integer> scores = moodEntry.getScores();
+                double moodAvg = MoodStats.calculateAverage(scores);
+
+                datesList.add(new String[] {String.valueOf(day), String.valueOf(month), String.valueOf(year)});
+                moodsList.add(scores.stream().map(String::valueOf).toArray(String[]::new));
+                avgMoodsList.add(String.valueOf(moodAvg));
+                summariesList.add(moodEntry.getNotes());
             }
 
             if (datesList.isEmpty()) {
@@ -230,76 +232,41 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    private void requestExactAlarmOnce() {
+        SharedPreferences sharedPreferences = getSharedPreferences("Parametres", Context.MODE_PRIVATE);
+        if (AlarmScheduler.canScheduleExact(this) || sharedPreferences.getBoolean("exact_alarm_asked", false)) {
+            return;
+        }
+        sharedPreferences.edit().putBoolean("exact_alarm_asked", true).apply();
+        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            Uri.parse("package:" + getPackageName()));
+        startActivity(intent);
+    }
+
+
     private void checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 14+
-            AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            if (!alarmManager.canScheduleExactAlarms()) {
-                Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                    Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13+
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // If the permission is not granted, request it
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATION_PERMISSION);
-            }
-            else {
-                scheduleNotification(this);
-            }
-        }
-        else {
-            scheduleNotification(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU // Android 13+
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
     }
 
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_NOTIFICATION_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                scheduleNotification(this);
-            }
-            else {
-                Toast.makeText(this, getString(R.string.refused_notification), Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-
-    @SuppressLint("ScheduleExactAlarm")
-    public void scheduleNotification(Context context) {
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(context, AlarmReceiver.class);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-
-        // Use the notification hour and minute from SharedPreferences
-        SharedPreferences sharedPreferences = context.getSharedPreferences("Parametres", Context.MODE_PRIVATE);
-        int notificationHour = sharedPreferences.getInt("notification_hour", 20);
-        int notificationMinute = sharedPreferences.getInt("notification_minute", 0);
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(System.currentTimeMillis());
-        calendar.set(Calendar.HOUR_OF_DAY, notificationHour);
-        calendar.set(Calendar.MINUTE, notificationMinute);
-        calendar.set(Calendar.SECOND, 0);
-
-        // If the time has already passed, set it for the next day
-        if (calendar.getTimeInMillis() < System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_MONTH, 1);
-        }
-
-        /*Toast.makeText(this, "Memories set to " + notificationHour+"h"+notificationMinute, Toast.LENGTH_SHORT).show();*/
-
-        // Set the alarm to trigger exactly at this time every day
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
+    protected void onResume() {
+        super.onResume();
+        // Also runs when coming back from the exact alarm settings screen
+        AlarmScheduler.schedule(this);
+        // The backup may have been imported in the settings
+        loadPixels();
+        readJsonFromFile(dateMemories);
     }
 
 
     @Override
-    public void onBackPressed() {
-        moveTaskToBack(true);
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(STATE_DATE_MEMORIES, dateMemories.getTimeInMillis());
     }
+
 }

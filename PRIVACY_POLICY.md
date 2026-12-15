@@ -2,7 +2,7 @@
 
 **Pixels Memories** respects your privacy. This application is designed to work entirely **offline** on your device.
 
-- No personal data is collected, shared, or stored outside of your devide.  
+- No personal data is collected, shared, or stored outside of your device.  
 - The app does not connect to external servers or services.  
 - All notifications are generated locally, based on the backup you imported.  
 - Your usage data, preferences, and Pixel memories remain solely on your device.  

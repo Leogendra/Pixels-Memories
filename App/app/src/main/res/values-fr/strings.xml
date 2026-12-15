@@ -9,15 +9,34 @@
     <string name="last_backup">Dernière sauvegarde :&#160;</string>
     <string name="last_backup_never">Dernière sauvegarde : jamais</string>
     <string name="import_json">Importer JSON</string>
-    <string name="choose_file">Choisir un fichier</string>
+    <string name="import_invalid">Fichier invalide : la sauvegarde n\'a pas été modifiée</string>
+    <string name="import_error">Import impossible : la sauvegarde n\'a pas été modifiée</string>
     <string name="notification_hour">Heure de la notification</string>
     <string name="minimal_value">Valeur minimale des Moods pour les notifications :&#160;</string>
     <string name="minimal_value_set">Valeur minimale des Moods pour les notifications : 1.0</string>
     <string name="maximal_number">Nombre maximal de Memories par jour :&#160;</string>
     <string name="maximal_number_set">Nombre maximal de Memories par jour : 5</string>
+    <string name="memories_order">Ordre et priorité des souvenirs</string>
+    <string-array name="memories_order_options">
+        <item>Les plus anciens d\'abord</item>
+        <item>Les plus récents d\'abord</item>
+        <item>Les meilleurs Moods d\'abord</item>
+    </string-array>
+    <string name="send_test">Envoyer une notification de test</string>
+    <string name="notifications_disabled">Les notifications sont désactivées pour Pixels Memories. Activez-les pour recevoir vos souvenirs</string>
     <string name="save">Sauvegarder</string>
     <string name="no_pixel_today">Vous n\'avez pas de PixelsMemories à cette date.</string>
     <string name="no_pixel_file">Aucun fichier de Pixels enregistré.</string>
 
     <string name="refused_notification">Permission de notifications refusée</string>
+    <string name="notification_mood">%1$s %2$d - Mood : %3$s</string>
+
+    <plurals name="memories_count">
+        <item quantity="one">Vous avez %d souvenir</item>
+        <item quantity="other">Vous avez %d souvenirs</item>
+    </plurals>
+    <plurals name="last_entry_summary">
+        <item quantity="one">%1$s (%2$d pixel)</item>
+        <item quantity="other">%1$s (%2$d pixels)</item>
+    </plurals>
 </resources>

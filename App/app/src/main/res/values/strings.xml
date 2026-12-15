@@ -9,16 +9,35 @@
     <string name="last_backup">Last backup:&#160;</string>
     <string name="last_backup_never">Last backup: never</string>
     <string name="import_json">Import JSON</string>
-    <string name="choose_file">Select file</string>
+    <string name="import_invalid">Invalid file: the backup was not changed</string>
+    <string name="import_error">Could not import the file: the backup was not changed</string>
     <string name="notification_hour">Notification time</string>
     <string name="minimal_value">Minimum mood value for notification:&#160;</string>
     <string name="minimal_value_set">Minimum mood value for notification: 1.0</string>
     <string name="maximal_number">Maximum number of memories per day:&#160;</string>
     <string name="maximal_number_set">Maximum number of memories per day: 5</string>
+    <string name="memories_order">Order and priority of memories</string>
+    <string-array name="memories_order_options">
+        <item>Oldest first</item>
+        <item>Newest first</item>
+        <item>Best mood first</item>
+    </string-array>
+    <string name="send_test">Send test notification</string>
+    <string name="notifications_disabled">Notifications are disabled for Pixels Memories. Enable them to receive your memories</string>
     <string name="save">Save</string>
     <string name="no_pixel_today">You don\'t have PixelsMemories at this date.</string>
     <string name="no_pixel_file">You don\'t have a Pixels file in storage.</string>
 
 
     <string name="refused_notification">Refused notification permission</string>
+    <string name="notification_mood">%1$s %2$d - Mood: %3$s</string>
+
+    <plurals name="memories_count">
+        <item quantity="one">You have %d memory</item>
+        <item quantity="other">You have %d memories</item>
+    </plurals>
+    <plurals name="last_entry_summary">
+        <item quantity="one">%1$s (%2$d pixel)</item>
+        <item quantity="other">%1$s (%2$d pixels)</item>
+    </plurals>
 </resources>
