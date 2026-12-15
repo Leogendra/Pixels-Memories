@@ -3,12 +3,15 @@ package fr.gatienh.pixelsmemories;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.NotificationManagerCompat;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
@@ -90,6 +93,20 @@ public class SettingsActivity extends AppCompatActivity {
             MemoryNotifier.notifyIfDue(this);
             finish(); // MainActivity is below in the back stack and reloads in onResume
         });
+    }
+
+
+    public void sendTestNotification(View view) {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            Toast.makeText(this, R.string.notifications_disabled, Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(intent);
+            return;
+        }
+        if (!MemoryNotifier.sendTestNotification(this)) {
+            Toast.makeText(this, R.string.no_pixel_file, Toast.LENGTH_LONG).show();
+        }
     }
 
 

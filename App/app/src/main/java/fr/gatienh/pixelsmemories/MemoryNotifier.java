@@ -32,6 +32,11 @@ public final class MemoryNotifier {
         return weekday.substring(0, 1).toUpperCase(locale) + weekday.substring(1);
     }
 
+    static String memoryTitle(Context context, int year, int month, int day, List<Integer> scores) {
+        String moodStrings = scores.stream().map(String::valueOf).collect(Collectors.joining(","));
+        return context.getString(R.string.notification_mood, formatWeekday(year, month, day, Locale.getDefault()), year, moodStrings);
+    }
+
     /**
      * True once the notification time of the day has passed and nothing was sent yet today.
      * There is no upper bound: a late trigger (reboot, settings change) still notifies until midnight.
@@ -100,14 +105,27 @@ public final class MemoryNotifier {
             double moodValue = Math.round(moodAvg * 10.0) / 10.0;
 
             if (moodValue >= minPixelsValue) {
-                String moodStrings = scores.stream().map(String::valueOf).collect(Collectors.joining(","));
                 memories_number++;
-                String weekday = formatWeekday(pastYear, month, day, Locale.getDefault());
-                Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, weekday, pastYear, moodStrings), moodEntry.getNotes());
+                Notification.sendNotification(context, pastYear, memoryTitle(context, pastYear, month, day, scores), moodEntry.getNotes());
             }
         }
         if (memories_number > 0) {
             Notification.sendSummaryNotification(context, memories_number);
         }
+    }
+
+    /** Notifies the most recent entry as if it were a memory, ignoring every filter and the once-a-day rule. Returns false if there is no entry. */
+    public static boolean sendTestNotification(Context context) {
+        List<Pixels.MoodEntry> moodEntries = new PixelsParser().parsePixelsFile(context, "backup.json");
+        if (moodEntries == null) {
+            return false;
+        }
+        Pixels.MoodEntry latestEntry = new PixelsIndex(moodEntries).getLatestEntry();
+        if (latestEntry == null) {
+            return false;
+        }
+        int[] ymd = PixelsIndex.parseDate(latestEntry.getDate());
+        Notification.sendTestNotification(context, memoryTitle(context, ymd[0], ymd[1], ymd[2], latestEntry.getScores()), latestEntry.getNotes());
+        return true;
     }
 }

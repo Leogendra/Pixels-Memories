@@ -32,6 +32,7 @@ The app will process the file and load your past Pixels data locally.
   - Notification time  
   - Maximum number of notifications per day  
   - Minimum pixel value to trigger a notification  
+  - "Send a test notification" button: sends your latest Pixel as a sample notification right away  
 
 ## Notes
 

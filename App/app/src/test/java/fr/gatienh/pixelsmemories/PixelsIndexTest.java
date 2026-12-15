@@ -1,5 +1,6 @@
 package fr.gatienh.pixelsmemories;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -47,5 +48,22 @@ public class PixelsIndexTest {
     @Test
     public void oldestYear_withoutEntries_stopsAnyLoop() {
         assertEquals(Integer.MAX_VALUE, new PixelsIndex(Collections.<Pixels.MoodEntry>emptyList()).getOldestYear());
+    }
+
+    @Test
+    public void getLatestEntry_comparesDatesNumericallyNotAsStrings() {
+        Pixels.MoodEntry latest = entry("2024-10-2", "latest");
+        PixelsIndex index = new PixelsIndex(Arrays.asList(entry("2024-9-30", "a"), latest, entry("2023-12-31", "b")));
+        assertSame(latest, index.getLatestEntry());
+    }
+
+    @Test
+    public void getLatestEntry_returnsNullWhenNoEntry() {
+        assertNull(new PixelsIndex(Collections.emptyList()).getLatestEntry());
+    }
+
+    @Test
+    public void parseDate_splitsNonPaddedDate() {
+        assertArrayEquals(new int[]{2024, 9, 3}, PixelsIndex.parseDate("2024-9-3"));
     }
 }

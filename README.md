@@ -14,6 +14,7 @@ Download [here](https://github.com/Leogendra/Pixels-Memories/releases/latest)!
 - Notification time  
 - Maximum number of notifications per day  
 - Minimum pixel value to trigger a notification  
+- Test notification button  
 
 ## **Upgrading from 1.4.3**
 

@@ -12,6 +12,8 @@ import androidx.core.app.NotificationCompat;
 public class Notification {
 
     public static final String CHANNEL_ID = "pixels_memories";
+    /** Free ID: 0 is the summary and the memory years are used for the memories. */
+    private static final int TEST_NOTIFICATION_ID = 1;
     public static final String NOTIFICATION_GROUP_KEY = "fr.gatienh.pixelsmemories.MEMORIES_GROUP";
 
 
@@ -24,14 +26,19 @@ public class Notification {
     }
 
 
+    /** Opens MainActivity when the notification is tapped. */
+    private static PendingIntent createContentIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+
     /** The memory year is the notification ID: unique per day since there is one memory per year, and 0 stays free for the summary. */
     public static void sendNotification(Context context, int memoryYear, String title, String message) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        // Create an intent to launch MainActivity
-        Intent intent = new Intent(context, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pendingIntent = createContentIntent(context);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -47,13 +54,27 @@ public class Notification {
     }
 
 
+    /** Same look as a memory notification, but ungrouped and with its own ID so it never replaces a real one. */
+    public static void sendTestNotification(Context context, String title, String message) {
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(createContentIntent(context))
+                .setAutoCancel(true)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message));
+
+        notificationManager.notify(TEST_NOTIFICATION_ID, builder.build());
+    }
+
+
     public static void sendSummaryNotification(Context context, int numberOfNotifications) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        // Create an intent to launch MainActivity
-        Intent intent = new Intent(context, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pendingIntent = createContentIntent(context);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
