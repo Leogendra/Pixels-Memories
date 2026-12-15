@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import java.util.Locale;
 
@@ -36,6 +37,14 @@ public class Notification {
     }
 
 
+    /** The small icon is a monochrome mask tinted with the app color. */
+    private static NotificationCompat.Builder newBuilder(Context context) {
+        return new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(ContextCompat.getColor(context, R.color.dark_blue));
+    }
+
+
     /**
      * The memory year is the notification ID: unique per day since there is one memory per year, and 0 stays free for the summary.
      * The rank (0 = first to show) is the position in the order chosen by the user.
@@ -45,8 +54,7 @@ public class Notification {
 
         PendingIntent pendingIntent = createContentIntent(context);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
+        NotificationCompat.Builder builder = newBuilder(context)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -64,8 +72,7 @@ public class Notification {
     public static void sendTestNotification(Context context, String title, String message) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
+        NotificationCompat.Builder builder = newBuilder(context)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -82,8 +89,7 @@ public class Notification {
 
         PendingIntent pendingIntent = createContentIntent(context);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
+        NotificationCompat.Builder builder = newBuilder(context)
                 .setContentTitle(context.getString(R.string.app_name))
                 .setContentText(context.getResources().getQuantityString(R.plurals.memories_count, numberOfNotifications, numberOfNotifications))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
