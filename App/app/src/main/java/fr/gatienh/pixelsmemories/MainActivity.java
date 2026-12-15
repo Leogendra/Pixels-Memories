@@ -34,6 +34,7 @@ import java.util.Locale;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_NOTIFICATION_PERMISSION = 1;
+    private static final String STATE_DATE_MEMORIES = "date_memories";
     Button previousButton, nextButton, settings;
     TextView dateDisplay;
     LinearLayout pixelsContainer;
@@ -62,9 +63,10 @@ public class MainActivity extends AppCompatActivity {
 
         Notification.clearAllNotifications(this);
 
-        loadPixels();
         dateMemories = Calendar.getInstance();
-        readJsonFromFile(dateMemories);
+        if (savedInstanceState != null) {
+            dateMemories.setTimeInMillis(savedInstanceState.getLong(STATE_DATE_MEMORIES, dateMemories.getTimeInMillis()));
+        }
 
         previousButton = findViewById(R.id.button_previous);
         previousButton.setOnClickListener(v -> {
@@ -247,6 +249,16 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Also runs when coming back from the exact alarm settings screen
         AlarmScheduler.schedule(this);
+        // The backup may have been imported in the settings
+        loadPixels();
+        readJsonFromFile(dateMemories);
+    }
+
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(STATE_DATE_MEMORIES, dateMemories.getTimeInMillis());
     }
 
 

@@ -79,8 +79,7 @@ public class SettingsActivity extends AppCompatActivity {
         saveButton = findViewById(R.id.buttonSave);
         saveButton.setOnClickListener(v -> {
             saveSettings();
-            Intent intent = new Intent(SettingsActivity.this, MainActivity.class);
-            startActivity(intent);
+            finish(); // MainActivity is below in the back stack and reloads in onResume
         });
     }
 
