@@ -1,4 +1,4 @@
-package com.gatienh.pixelsmemories;
+package fr.gatienh.pixelsmemories;
 
 import androidx.appcompat.app.AppCompatActivity;
 

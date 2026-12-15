@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.gatienh.pixelsmemories"
+    namespace = "fr.gatienh.pixelsmemories"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.gatienh.pixelsmemories"
+        applicationId = "fr.gatienh.pixelsmemories"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.4.3"
+        versionCode = 7
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

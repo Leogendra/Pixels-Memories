@@ -15,14 +15,6 @@ Download [here](https://github.com/Leogendra/Pixels-Memories/releases/latest)!
 - Maximum number of notifications per day  
 - Minimum pixel value to trigger a notification  
 
-<br>  
+## **Upgrading from 1.4.3**
 
-### **[Français]**
-
-**Pixels Memories** est une application Android qui vous envoie des notifications pour vous rappeler les Pixels des années passées. L'application est disponible en français et en anglais.
-
-## **Personnalisation**  
-
-- Heure de notification  
-- Nombre maximal de notifications par jour  
-- Valeur minimale d'un pixel pour être notifié  
+Version 2.0.0 uses a new package id and Android installs it as a separate app, so it cannot update 1.4.3. Install the new APK and import your Pixels `.json` backup again.
