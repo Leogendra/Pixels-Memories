@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resolved by name with Resources.getIdentifier() in MainActivity -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/pixel_*,@drawable/pixel_entry_border_*" />
