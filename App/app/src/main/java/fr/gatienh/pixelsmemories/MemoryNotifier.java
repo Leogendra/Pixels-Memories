@@ -23,6 +23,15 @@ public final class MemoryNotifier {
         return format.format(millis);
     }
 
+    /** Capitalized weekday name of a calendar date (month is 1-based), e.g. "Monday" or "Lundi". */
+    static String formatWeekday(int year, int month, int day, Locale locale) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.clear();
+        calendar.set(year, month - 1, day);
+        String weekday = new SimpleDateFormat("EEEE", locale).format(calendar.getTime());
+        return weekday.substring(0, 1).toUpperCase(locale) + weekday.substring(1);
+    }
+
     /**
      * True once the notification time of the day has passed and nothing was sent yet today.
      * There is no upper bound: a late trigger (reboot, settings change) still notifies until midnight.
@@ -93,7 +102,8 @@ public final class MemoryNotifier {
             if (moodValue >= minPixelsValue) {
                 String moodStrings = scores.stream().map(String::valueOf).collect(Collectors.joining(","));
                 memories_number++;
-                Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, pastYear, moodStrings), moodEntry.getNotes());
+                String weekday = formatWeekday(pastYear, month, day, Locale.getDefault());
+                Notification.sendNotification(context, pastYear, context.getString(R.string.notification_mood, weekday, pastYear, moodStrings), moodEntry.getNotes());
             }
         }
         if (memories_number > 0) {

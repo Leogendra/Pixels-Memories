@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.Calendar;
+import java.util.Locale;
 import java.util.TimeZone;
 
 public class MemoryNotifierTest {
@@ -68,5 +69,16 @@ public class MemoryNotifierTest {
         long now = millis(2025, 6, 10, 0, 30, 0, 0); // still June 9 in UTC
         assertEquals("2025-06-10", MemoryNotifier.formatDate(now, PARIS));
         assertEquals("2025-06-09", MemoryNotifier.formatDate(now, TimeZone.getTimeZone("UTC")));
+    }
+
+    @Test
+    public void formatWeekday_isCapitalizedAndLocalized() {
+        assertEquals("Tuesday", MemoryNotifier.formatWeekday(2025, 6, 10, Locale.US));
+        assertEquals("Mardi", MemoryNotifier.formatWeekday(2025, 6, 10, Locale.FRANCE));
+    }
+
+    @Test
+    public void formatWeekday_handlesLeapDay() {
+        assertEquals("Thursday", MemoryNotifier.formatWeekday(2024, 2, 29, Locale.US));
     }
 }

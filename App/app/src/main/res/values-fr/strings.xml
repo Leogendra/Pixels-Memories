@@ -21,7 +21,7 @@
     <string name="no_pixel_file">Aucun fichier de Pixels enregistré.</string>
 
     <string name="refused_notification">Permission de notifications refusée</string>
-    <string name="notification_mood">%1$d - Mood : %2$s</string>
+    <string name="notification_mood">%1$s %2$d - Mood : %3$s</string>
 
     <plurals name="memories_count">
         <item quantity="one">Vous avez %d souvenir</item>
